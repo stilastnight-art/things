@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#eee;font:11px monospace}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px}.t{background:#fff}.t svg{width:100%;display:block}</style><div id="g"></div>
+<script src="js/font-parser.js"></script><script src="js/fonts.js"></script><script src="js/geo.js"></script><script src="js/rules.js"></script><script src="js/ops.js"></script><script src="js/layout.js"></script><script src="js/facets.js"></script><script src="js/engine.js"></script><script src="js/recipes-v1.js"></script><script src="js/recipes.js"></script>
+<script>
+(async()=>{await DF.Fonts.ensure(['inter','inter-black','lm-roman']);const log=[];const q=location.hash.slice(1)||'full';
+const docs=DF.Recipes.list.map(r=>({id:r.id,name:r.name,doc:r.build()}));
+// sentence tests
+const S=(text,art,steps,lay)=>DF.Engine.newDoc(Object.assign({text,font:'inter-black',art,fit:'box',margin:70,leading:1.0,align:'left',wrap:'auto'},lay||{}),steps);
+const E=DF.Engine;
+docs.push({id:'S1',name:'문장·글자 어긋남 순서대로',doc:S('love is a shape that holds','a4',[E.step('symmetry',{tf:'shift',copies:3,shift:0.3,combine:'xor'},{scope:'glyph',vars:{shift:{amt:2.2,dist:'order'}}})])});
+docs.push({id:'S2',name:'문장·행 단위 다시쓰기 사인파',doc:S('the quick brown fox\njumps over\nthe lazy dog','square',[E.step('skeleton',{prune:1},{scope:'glyph'}),E.step('weight',{source:'nib',min:0.1,max:1.2},{scope:'glyph',vars:{nibAngle:{amt:-150,dist:'sine',freq:2}}})],{font:'inter'})});
+docs.push({id:'S3',name:'문장·블록 모듈',doc:S('GLYPH\nFLOW','square',[E.step('module',{rule:DF.Rules.PRESETS[2].rule,char:'a',presetId:'E03'},{scope:'block'})],{align:'center'})});
+docs.push({id:'S4',name:'글자→행 스코프 변경',doc:S('mirror\nlines','square',[E.step('symmetry',{tf:'rotN',copies:3,combine:'xor'},{scope:'glyph'}),E.step('space',{mode:'mass',close:0.2},{scope:'line'})],{align:'center'})});
+for(const r of docs){const t0=performance.now();const ev=DF.Engine.evaluate(r.doc,{quality:q});const ms=performance.now()-t0;const L=DF.Engine.compose(r.doc,ev,{curves:false});
+const d=document.createElement('div');d.className='t';d.innerHTML=DF.Engine.svgDoc(ev,L,{ink:'#111111',paper:'#fff'},'preview')+`${r.id} ${r.name} ${ms|0}ms ${ev.errors.filter(Boolean).join(';')} w${ev.warn}`;document.getElementById('g').append(d);
+log.push(r.id+' '+(ms|0)+' '+ev.errors.filter(Boolean).join(';')+' w'+ev.warn);await new Promise(r=>setTimeout(r,0));}
+window.DONE=log.join('\n');})();
+</script>
